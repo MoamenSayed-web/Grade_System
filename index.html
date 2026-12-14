@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Gradebook — Grade System</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #19263d;
+        --muted: #738097;
+        --line: #e4e9f0;
+        --paper: #ffffff;
+        --canvas: #f4f7fb;
+        --green: #31568e;
+        --green-dark: #203d6a;
+        --mint: #eaf0fa;
+        --orange: #5576a7;
+        --nav: #152947;
+        --shadow: 0 12px 35px rgba(25, 45, 75, .06);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--canvas);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+
+      .app-shell { min-height: 100vh; display: flex; }
+
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 3;
+        display: flex;
+        width: 248px;
+        flex-direction: column;
+        padding: 27px 18px 20px;
+        color: #f1f5fb;
+        background: var(--nav);
+        transition: width .2s ease, padding .2s ease;
+      }
+
+      .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; }
+      .brand-mark {
+        display: grid;
+        width: 37px;
+        height: 37px;
+        place-items: center;
+        border-radius: 12px;
+        color: #fff;
+        background: #456b9e;
+      }
+      .brand-mark svg { width: 21px; height: 21px; }
+      .brand-name { font-size: 16px; font-weight: 720; letter-spacing: -.35px; }
+      .brand-caption { margin-top: 2px; color: #aab8cc; font-size: 11px; }
+
+      .nav-label {
+        margin: 43px 10px 12px;
+        color: #90a1bb;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.25px;
+        text-transform: uppercase;
+      }
+      .nav-item {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border: 0;
+        border-radius: 9px;
+        color: #b6c2d4;
+        background: transparent;
+        font-size: 13px;
+        text-align: left;
+      }
+      .nav-item.active { color: #fff; background: #294368; }
+      .nav-item svg { width: 17px; height: 17px; }
+      .sidebar-bottom { margin-top: auto; }
+      .term-card {
+        padding: 14px;
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 12px;
+        background: rgba(255,255,255,.045);
+      }
+      .term-title { font-size: 12px; font-weight: 650; }
+      .term-copy { margin-top: 5px; color: #afbdd0; font-size: 11px; line-height: 1.55; }
+      .user-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 18px;
+        padding: 14px 5px 0;
+        border-top: 1px solid rgba(255,255,255,.12);
+      }
+      .avatar {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 50%;
+        color: #e0eaf8;
+        background: #3a5782;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .user-name { font-size: 12px; font-weight: 650; }
+      .user-role { margin-top: 3px; color: #afbdd0; font-size: 10px; }
+
+      main {
+        width: calc(100% - 248px);
+        min-width: 0;
+        margin-left: 248px;
+        transition: width .2s ease, margin-left .2s ease;
+      }
+      .sidebar-toggle {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: #385477;
+        background: #fff;
+        transition: background .15s, border-color .15s;
+      }
+      .sidebar-toggle:hover { border-color: #cbd6e5; background: #f5f8fc; }
+      .sidebar-toggle:focus-visible { outline: 3px solid rgba(49,86,142,.2); outline-offset: 2px; }
+      .sidebar-toggle svg { width: 17px; height: 17px; }
+      .topbar-leading { display: flex; align-items: center; gap: 14px; }
+      body.sidebar-collapsed .sidebar { width: 74px; align-items: center; padding-right: 12px; padding-left: 12px; }
+      body.sidebar-collapsed .brand { padding: 0; }
+      body.sidebar-collapsed .brand-copy,
+      body.sidebar-collapsed .nav-label,
+      body.sidebar-collapsed .nav-item span,
+      body.sidebar-collapsed .sidebar-bottom { display: none; }
+      body.sidebar-collapsed .nav-item { width: 46px; height: 42px; justify-content: center; padding: 0; }
+      body.sidebar-collapsed .nav-label + .nav-item { margin-top: 40px; }
+      body.sidebar-collapsed main { width: calc(100% - 74px); margin-left: 74px; }
+      .topbar {
+        display: flex;
+        min-height: 72px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 46px;
+        border-bottom: 1px solid #e6ebf2;
+        background: rgba(255,255,255,.94);
+      }
+      .breadcrumb { color: var(--muted); font-size: 12px; }
+      .breadcrumb strong { color: #34445e; font-weight: 600; }
+      .top-actions { display: flex; align-items: center; gap: 15px; }
+      .term-select {
+        padding: 9px 31px 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: #43536c;
+        background: #fff;
+        font-size: 12px;
+      }
+      .date-label { color: var(--muted); font-size: 12px; }
+
+      .content { width: min(1320px, 100%); margin: 0 auto; padding: 36px 46px 54px; }
+      .page-view[hidden] { display: none; }
+      .subject-library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+      .subject-card {
+        padding: 19px;
+        border: 1px solid #e8edf4;
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(25,45,75,.025);
+      }
+      .subject-card-heading { display: flex; align-items: center; gap: 11px; }
+      .subject-card-heading .subject-icon { width: 39px; height: 39px; }
+      .subject-card-heading .subject-name { font-size: 13px; }
+      .subject-card-total { margin: 18px 0 9px; color: #43536c; font-size: 12px; font-weight: 650; }
+      .subject-card-total span { color: #8793a7; font-weight: 450; }
+      .progress-track { height: 7px; overflow: hidden; border-radius: 20px; background: #edf1f7; }
+      .progress-fill { height: 100%; border-radius: inherit; background: #31568e; }
+      .subject-card-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+      .text-button {
+        padding: 0;
+        border: 0;
+        color: #31568e;
+        background: transparent;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .text-button:hover { color: #203d6a; text-decoration: underline; }
+      .text-button.danger { color: #a55252; }
+      .progress-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+      .progress-panel {
+        padding: 20px;
+        border: 1px solid #e8edf4;
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(25,45,75,.025);
+      }
+      .progress-panel h2 { margin: 0; font-size: 13px; font-weight: 680; }
+      .progress-panel-copy { margin: 5px 0 17px; color: var(--muted); font-size: 10px; }
+      .progress-list { display: grid; gap: 15px; }
+      .progress-list-item { min-width: 0; }
+      .progress-item-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 7px; }
+      .progress-item-name { overflow: hidden; color: #394961; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+      .progress-item-value { flex: 0 0 auto; color: #64738a; font-size: 10px; font-variant-numeric: tabular-nums; }
+      .progress-empty { padding: 24px 12px; color: var(--muted); font-size: 11px; text-align: center; }
+      .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--green);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 1.15px;
+        text-transform: uppercase;
+      }
+      h1 { margin: 0; font-size: clamp(25px, 3vw, 31px); font-weight: 690; letter-spacing: -1.15px; }
+      .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+      .primary-button {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        color: #fff;
+        background: var(--green);
+        box-shadow: 0 4px 10px rgba(38,70,120,.16);
+        font-size: 12px;
+        font-weight: 650;
+        transition: background .16s, transform .16s;
+      }
+      .primary-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+      .primary-button svg { width: 16px; height: 16px; }
+
+      .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-top: 28px; }
+      .summary-card {
+        position: relative;
+        overflow: hidden;
+        min-height: 127px;
+        padding: 19px 20px;
+        border: 1px solid #e8edf4;
+        border-radius: 12px;
+        background: var(--paper);
+        box-shadow: 0 2px 6px rgba(25,45,75,.025);
+      }
+      .summary-card::after {
+        position: absolute;
+        top: 17px;
+        right: 18px;
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 10px;
+        color: var(--green);
+        background: var(--mint);
+        content: attr(data-icon);
+        font-size: 16px;
+      }
+      .summary-card.orange::after { color: #5576a7; background: #edf2fa; }
+      .summary-card.blue::after { color: #597b9b; background: #edf2f7; }
+      .metric-label { color: var(--muted); font-size: 11px; font-weight: 550; }
+      .metric-value { margin-top: 15px; font-size: 25px; font-weight: 690; letter-spacing: -.7px; }
+      .metric-caption { margin-top: 4px; color: #8c98ab; font-size: 10px; }
+
+      .grade-panel {
+        margin-top: 24px;
+        overflow: hidden;
+        border: 1px solid #e8edf4;
+        border-radius: 12px;
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+      .panel-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 21px;
+        border-bottom: 1px solid var(--line);
+      }
+      .panel-title { margin: 0; font-size: 14px; font-weight: 680; letter-spacing: -.2px; }
+      .panel-description { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+      .toolbar-tools { display: flex; align-items: center; gap: 10px; }
+      .search-wrap { position: relative; }
+      .search-wrap svg { position: absolute; top: 9px; left: 10px; width: 15px; height: 15px; color: #98a5b8; }
+      .search-input {
+        width: 180px;
+        height: 34px;
+        padding: 0 10px 0 31px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        outline: none;
+        color: var(--ink);
+        font-size: 11px;
+      }
+      .search-input:focus { border-color: #a9bad3; box-shadow: 0 0 0 3px rgba(49,86,142,.08); }
+      .quiet-button {
+        display: inline-flex;
+        height: 34px;
+        align-items: center;
+        gap: 7px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        color: #4a5870;
+        background: #fff;
+        font-size: 11px;
+        font-weight: 560;
+      }
+      .quiet-button:hover { background: #f5f8fc; }
+      .quiet-button svg { width: 14px; height: 14px; }
+
+      .table-scroll { overflow-x: auto; }
+      table { width: 100%; min-width: 1030px; border-collapse: collapse; text-align: left; }
+      thead { background: #f8fafd; }
+      th {
+        height: 45px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--line);
+        color: #78859b;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .48px;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      th:first-child, td:first-child { padding-left: 21px; }
+      th.subject-col { width: 190px; }
+      th.assessment-col { width: 111px; text-align: center; }
+      th.total-col { width: 92px; text-align: center; }
+      th.grade-col { width: 78px; text-align: center; }
+      th.action-col { width: 46px; }
+      td {
+        height: 72px;
+        padding: 9px 12px;
+        border-bottom: 1px solid #edf0f5;
+        color: #35445c;
+        font-size: 12px;
+      }
+      tbody tr:last-child td { border-bottom: 0; }
+      tbody tr:hover { background: #fbfcfe; }
+      .subject-cell { display: flex; align-items: center; gap: 11px; }
+      .subject-icon {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 9px;
+        color: #31568e;
+        background: #eaf0fa;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .subject-icon.color-1 { color: #536f9a; background: #edf2fa; }
+      .subject-icon.color-2 { color: #49688f; background: #eaf0f8; }
+      .subject-icon.color-3 { color: #657da0; background: #f0f3f9; }
+      .subject-name { font-size: 12px; font-weight: 650; }
+      .subject-note { margin-top: 4px; color: #8e9aab; font-size: 10px; }
+      .score-pair { display: flex; align-items: center; justify-content: center; gap: 4px; }
+      .score-input, .max-input {
+        width: 37px;
+        height: 29px;
+        padding: 0 3px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        outline: none;
+        background: transparent;
+        color: #35445c;
+        font-size: 11px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .score-input { color: #31568e; font-weight: 690; }
+      .score-input:hover, .max-input:hover { border-color: #e0e7f0; background: #fff; }
+      .score-input:focus, .max-input:focus { border-color: #a9bad3; background: #fff; box-shadow: 0 0 0 2px rgba(49,86,142,.08); }
+      .score-divider { color: #aab4c3; font-size: 10px; }
+      .score-total { text-align: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .score-total span { color: #8793a7; font-weight: 450; }
+      .menu-button {
+        display: grid;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        border: 0;
+        border-radius: 6px;
+        color: #8390a3;
+        background: transparent;
+        font-size: 18px;
+      }
+      .menu-button:hover { color: #a64e4e; background: #f9eded; }
+      .empty-state { padding: 40px 20px; color: var(--muted); text-align: center; }
+      .empty-state strong { display: block; margin-bottom: 7px; color: #43536c; font-size: 13px; }
+      .table-footer {
+        display: flex;
+        min-height: 52px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 21px;
+        border-top: 1px solid var(--line);
+        color: #8390a3;
+        font-size: 10px;
+      }
+      .footer-total { color: #43536c; font-weight: 650; }
+      .footer-total strong { margin-left: 5px; color: var(--green-dark); font-size: 13px; }
+
+      .hint {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 16px;
+        padding: 13px 15px;
+        border: 1px solid #e4eaf3;
+        border-radius: 9px;
+        color: #687891;
+        background: #f0f4fa;
+        font-size: 10px;
+        line-height: 1.55;
+      }
+      .hint-icon { color: var(--green); font-size: 14px; }
+      .hint strong { color: #3e5679; }
+
+      dialog {
+        width: min(420px, calc(100% - 32px));
+        padding: 0;
+        border: 0;
+        border-radius: 14px;
+        color: var(--ink);
+        box-shadow: 0 24px 80px rgba(19,37,63,.22);
+      }
+      dialog::backdrop { background: rgba(17,34,27,.42); backdrop-filter: blur(2px); }
+      .dialog-content { padding: 24px; }
+      .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; }
+      .dialog-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+      .dialog-heading p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .dialog-close {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 7px;
+        color: #718099;
+        background: #f1f4f8;
+        font-size: 17px;
+      }
+      .form-label { display: block; margin: 22px 0 7px; color: #43536c; font-size: 11px; font-weight: 650; }
+      .form-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid #dfe5ed;
+        border-radius: 8px;
+        outline: none;
+        font-size: 12px;
+      }
+      .form-input:focus { border-color: #a9bad3; box-shadow: 0 0 0 3px rgba(49,86,142,.09); }
+      .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+      .cancel-button {
+        min-height: 39px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: #4a5870;
+        background: #fff;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .form-actions .primary-button { min-height: 39px; }
+      .toast {
+        position: fixed;
+        right: 25px;
+        bottom: 24px;
+        z-index: 5;
+        max-width: min(360px, calc(100vw - 32px));
+        padding: 12px 16px;
+        transform: translateY(12px);
+        border-radius: 9px;
+        color: #fff;
+        background: #1d3456;
+        box-shadow: 0 8px 24px rgba(25,45,75,.2);
+        font-size: 12px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .2s, transform .2s;
+      }
+      .toast.visible { transform: translateY(0); opacity: 1; }
+
+      @media (max-width: 1050px) {
+        .sidebar { width: 205px; }
+        main { width: calc(100% - 205px); margin-left: 205px; }
+        .topbar { padding: 0 28px; }
+        .content { padding: 30px 28px 42px; }
+        .summary-grid { gap: 10px; }
+      }
+      @media (max-width: 760px) {
+        .sidebar { position: static; width: 58px; flex: 0 0 58px; align-items: center; padding: 18px 8px; }
+        .brand { padding: 0; }
+        .brand-copy, .nav-label, .nav-item span, .sidebar-bottom { display: none; }
+        .nav-item { width: 40px; height: 40px; justify-content: center; margin-top: 26px; padding: 0; }
+        .nav-item + .nav-item { margin-top: 8px; }
+        main { width: calc(100% - 58px); margin-left: 0; }
+        body.sidebar-collapsed .sidebar { display: none; }
+        body.sidebar-collapsed main { width: 100%; margin-left: 0; flex: 1; }
+        .topbar { min-height: 60px; padding: 0 18px; }
+        .topbar-leading { gap: 9px; }
+        .sidebar-toggle { width: 32px; height: 32px; }
+        .date-label { display: none; }
+        .content { padding: 25px 18px 35px; }
+        .page-heading { align-items: flex-start; }
+        .page-heading .primary-button { min-height: 38px; padding: 0 11px; white-space: nowrap; }
+        .summary-grid { grid-template-columns: 1fr; gap: 9px; margin-top: 22px; }
+        .summary-card { min-height: 100px; padding: 15px 17px; }
+        .metric-value { margin-top: 10px; font-size: 22px; }
+        .summary-card::after { top: 15px; right: 15px; }
+        .panel-toolbar { align-items: flex-start; flex-direction: column; padding: 17px; }
+        .toolbar-tools { width: 100%; }
+        .search-wrap { flex: 1; }
+        .search-input { width: 100%; }
+        .table-footer { padding: 0 15px; }
+        .subject-library, .progress-panels { grid-template-columns: 1fr; }
+        .progress-panel { padding: 17px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="main-sidebar" aria-label="Main navigation">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 19V9m7 10V5m7 14v-7" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <div class="brand-name">Gradebook</div>
+            <div class="brand-caption">Learning, made clear</div>
+          </div>
+        </div>
+
+        <div class="nav-label">Workspace</div>
+        <button class="nav-item active" type="button" data-page="gradebook" aria-label="Gradebook" aria-current="page" title="Gradebook">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/>
+          </svg>
+          <span>Gradebook</span>
+        </button>
+        <button class="nav-item" type="button" data-page="subjects" aria-label="My subjects" title="Your subjects">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/>
+          </svg>
+          <span>My subjects</span>
+        </button>
+        <button class="nav-item" type="button" data-page="progress" aria-label="Progress" title="Progress overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/>
+          </svg>
+          <span>Progress</span>
+        </button>
+
+        <div class="sidebar-bottom">
+          <div class="term-card">
+            <div class="term-title">A fresh start</div>
+            <div class="term-copy">Keep your scores organized and see how you’re doing at a glance.</div>
+          </div>
+          <div class="user-card">
+            <div class="avatar">ST</div>
+            <div>
+              <div class="user-name">Student</div>
+              <div class="user-role">My gradebook</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <div class="topbar-leading">
+            <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="main-sidebar" aria-expanded="true" title="Collapse sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3.5" y="4" width="17" height="16" rx="2"/>
+                <path d="M9 4v16M13 9h4M13 12h4M13 15h4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="current-page-label">Gradebook</strong></div>
+          </div>
+          <div class="top-actions">
+            <span class="date-label" id="today-label"></span>
+            <select class="term-select" id="term-select" aria-label="Academic term">
+              <option>Fall semester</option>
+              <option>Spring semester</option>
+              <option>Summer term</option>
+            </select>
+          </div>
+        </header>
+
+        <div class="content page-view" id="gradebook-page" data-page-view="gradebook">
+          <section class="page-heading" aria-labelledby="page-title">
+            <div>
+              <p class="eyebrow">Your academic overview</p>
+              <h1 id="page-title">My Gradebook</h1>
+              <p class="subtitle">Keep every subject and score in one simple place.</p>
+            </div>
+            <button class="primary-button" id="add-subject-button" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+              </svg>
+              Add subject
+            </button>
+          </section>
+
+          <section class="summary-grid" aria-label="Gradebook summary">
+            <article class="summary-card" data-icon="▤">
+              <div class="metric-label">Total subjects</div>
+              <div class="metric-value" id="subject-count">0</div>
+              <div class="metric-caption">Courses in your gradebook</div>
+            </article>
+            <article class="summary-card orange" data-icon="↗">
+              <div class="metric-label">Overall average</div>
+              <div class="metric-value" id="overall-average">—</div>
+              <div class="metric-caption">Across all graded assessments</div>
+            </article>
+            <article class="summary-card blue" data-icon="✓">
+              <div class="metric-label">Total points</div>
+              <div class="metric-value" id="overall-points">0 <span style="color:#909a95;font-size:15px;font-weight:450">/ 0</span></div>
+              <div class="metric-caption">Earned out of all possible points</div>
+            </article>
+          </section>
+
+          <section class="grade-panel" aria-labelledby="table-heading">
+            <div class="panel-toolbar">
+              <div>
+                <h2 class="panel-title" id="table-heading">Subject breakdown</h2>
+                <p class="panel-description">Edit your scores and maximum points right in the table.</p>
+              </div>
+              <div class="toolbar-tools">
+                <label class="search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4" stroke-linecap="round"/>
+                  </svg>
+                  <input class="search-input" id="search-input" type="search" placeholder="Search subjects..." aria-label="Search subjects">
+                </label>
+                <button class="quiet-button" id="edit-scores-button" type="button" title="Click any score or maximum to edit it">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20z"/>
+                  </svg>
+                  Edit scores
+                </button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="subject-col">Subject</th>
+                    <th class="assessment-col">Attends</th>
+                    <th class="assessment-col">Quiz 1</th>
+                    <th class="assessment-col">Quiz 2</th>
+                    <th class="assessment-col">Projects</th>
+                    <th class="assessment-col">Assignments</th>
+                    <th class="assessment-col">Midterm</th>
+                    <th class="total-col">Total</th>
+                    <th class="action-col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="subject-rows"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="table-count">0 subjects</span>
+              <span class="footer-total">Combined total <strong id="combined-total">0 / 0</strong></span>
+            </div>
+          </section>
+
+          <div class="hint">
+            <span class="hint-icon" aria-hidden="true">ⓘ</span>
+            <span><strong>Quick tip:</strong> Scores save automatically on this device. Enter the points you earned and the maximum points for each assessment; your totals and averages update instantly.</span>
+          </div>
+        </div>
+
+        <section class="content page-view" id="subjects-page" data-page-view="subjects" hidden>
+          <section class="page-heading" aria-labelledby="subjects-page-title">
+            <div>
+              <p class="eyebrow">Your courses</p>
+              <h1 id="subjects-page-title">My subjects</h1>
+              <p class="subtitle">Review your subjects and jump straight to their scores.</p>
+            </div>
+            <button class="primary-button" id="add-subject-from-subjects" type="button">Add subject</button>
+          </section>
+          <section class="summary-grid" aria-label="Subject summary">
+            <article class="summary-card" data-icon="▤">
+              <div class="metric-label">Subjects</div>
+              <div class="metric-value" id="subjects-page-count">0</div>
+              <div class="metric-caption">Saved in your gradebook</div>
+            </article>
+            <article class="summary-card blue" data-icon="↗">
+              <div class="metric-label">Overall average</div>
+              <div class="metric-value" id="subjects-page-average">—</div>
+              <div class="metric-caption">Based on all available points</div>
+            </article>
+          </section>
+          <div class="subject-library" id="subject-library" aria-live="polite"></div>
+        </section>
+
+        <section class="content page-view" id="progress-page" data-page-view="progress" hidden>
+          <section class="page-heading" aria-labelledby="progress-page-title">
+            <div>
+              <p class="eyebrow">Your performance</p>
+              <h1 id="progress-page-title">Progress</h1>
+              <p class="subtitle">See how you’re doing across subjects and assessments.</p>
+            </div>
+          </section>
+          <section class="summary-grid" aria-label="Progress summary">
+            <article class="summary-card" data-icon="↗">
+              <div class="metric-label">Overall average</div>
+              <div class="metric-value" id="progress-average">—</div>
+              <div class="metric-caption">Earned points as a share of possible points</div>
+            </article>
+            <article class="summary-card blue" data-icon="✓">
+              <div class="metric-label">Points earned</div>
+              <div class="metric-value" id="progress-points">0 <span> / 0</span></div>
+              <div class="metric-caption">Across all your subjects</div>
+            </article>
+            <article class="summary-card orange" data-icon="★">
+              <div class="metric-label">Strongest subject</div>
+              <div class="metric-value" id="progress-best-subject">—</div>
+              <div class="metric-caption" id="progress-best-caption">Add scores to see your progress</div>
+            </article>
+          </section>
+          <div class="progress-panels">
+            <section class="progress-panel" aria-labelledby="subject-progress-title">
+              <h2 id="subject-progress-title">Progress by subject</h2>
+              <p class="progress-panel-copy">Your earned points compared with each subject’s maximum.</p>
+              <div class="progress-list" id="subject-progress-list"></div>
+            </section>
+            <section class="progress-panel" aria-labelledby="assessment-progress-title">
+              <h2 id="assessment-progress-title">Progress by assessment</h2>
+              <p class="progress-panel-copy">Combined results for each type of assessment.</p>
+              <div class="progress-list" id="assessment-progress-list"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="subject-dialog" aria-labelledby="dialog-title">
+      <form class="dialog-content" id="subject-form">
+        <div class="dialog-heading">
+          <div>
+            <h2 id="dialog-title">Add a subject</h2>
+            <p>Create a subject to start tracking your assessment scores.</p>
+          </div>
+          <button class="dialog-close" id="close-dialog-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <label class="form-label" for="subject-name-input">Subject name</label>
+        <input class="form-input" id="subject-name-input" name="subjectName" type="text" maxlength="60" placeholder="e.g. Biology" required autocomplete="off">
+        <div class="form-actions">
+          <button class="cancel-button" id="cancel-dialog-button" type="button">Cancel</button>
+          <button class="primary-button" type="submit">Add subject</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const STORAGE_KEY = "gradebook.subjects.v1";
+      const ACTIVE_PAGE_KEY = "gradebook.activePage.v1";
+      const TERM_KEY = "gradebook.term.v1";
+      const PAGE_LABELS = {
+        gradebook: "Gradebook",
+        subjects: "My subjects",
+        progress: "Progress"
+      };
+      const ASSESSMENTS = [
+        { key: "attendance", label: "Attends", defaultMax: 10 },
+        { key: "quiz1", label: "Quiz 1", defaultMax: 10 },
+        { key: "quiz2", label: "Quiz 2", defaultMax: 10 },
+        { key: "projects", label: "Projects", defaultMax: 20 },
+        { key: "assignments", label: "Assignments", defaultMax: 20 },
+        { key: "midterm", label: "Midterm", defaultMax: 50 }
+      ];
+
+      const starterSubjects = [
+        { name: "Mathematics", scores: { attendance: [9, 10], quiz1: [8, 10], quiz2: [9, 10], projects: [17, 20], assignments: [18, 20], midterm: [42, 50] } },
+        { name: "Biology", scores: { attendance: [10, 10], quiz1: [9, 10], quiz2: [8, 10], projects: [18, 20], assignments: [19, 20], midterm: [44, 50] } },
+        { name: "English", scores: { attendance: [8, 10], quiz1: [9, 10], quiz2: [10, 10], projects: [16, 20], assignments: [17, 20], midterm: [39, 50] } },
+        { name: "Computer Science", scores: { attendance: [10, 10], quiz1: [10, 10], quiz2: [9, 10], projects: [19, 20], assignments: [20, 20], midterm: [46, 50] } }
+      ];
+
+      const rows = document.getElementById("subject-rows");
+      const dialog = document.getElementById("subject-dialog");
+      const subjectForm = document.getElementById("subject-form");
+      const subjectNameInput = document.getElementById("subject-name-input");
+      const searchInput = document.getElementById("search-input");
+      const toast = document.getElementById("toast");
+      const subjectLibrary = document.getElementById("subject-library");
+      const pageViews = document.querySelectorAll("[data-page-view]");
+      const navButtons = document.querySelectorAll(".nav-item[data-page]");
+      const currentPageLabel = document.getElementById("current-page-label");
+      const termSelect = document.getElementById("term-select");
+      let subjects = loadSubjects();
+      let activePage = loadPreference(ACTIVE_PAGE_KEY, "gradebook");
+      let toastTimer;
+
+      if (!Object.prototype.hasOwnProperty.call(PAGE_LABELS, activePage)) activePage = "gradebook";
+      const savedTerm = loadPreference(TERM_KEY, termSelect.value);
+      if (Array.from(termSelect.options).some(option => option.value === savedTerm)) {
+        termSelect.value = savedTerm;
+      }
+
+      function loadPreference(key, fallback) {
+        try {
+          return localStorage.getItem(key) || fallback;
+        } catch (error) {
+          console.error(`Could not load saved preference "${key}":`, error);
+          showToast("A saved preference could not be read.");
+          return fallback;
+        }
+      }
+
+      function savePreference(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (error) {
+          console.error(`Could not save preference "${key}":`, error);
+          showToast("Could not save this preference in your browser.");
+        }
+      }
+
+      function makeSubject(name, scores) {
+        return {
+          id: typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          name,
+          scores
+        };
+      }
+
+      function loadSubjects() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === null) return starterSubjects.map(item => makeSubject(item.name, item.scores));
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed)) throw new Error("Saved gradebook data is not a list.");
+          return parsed
+            .filter(item => item && typeof item.name === "string" && item.scores && typeof item.scores === "object")
+            .map(item => {
+              const scores = {};
+              for (const assessment of ASSESSMENTS) {
+                const pair = item.scores[assessment.key];
+                const score = Array.isArray(pair) ? Number(pair[0]) : 0;
+                const max = Array.isArray(pair) ? Number(pair[1]) : assessment.defaultMax;
+                const normalizedMax = Number.isFinite(max) && max >= 0 ? max : assessment.defaultMax;
+                const normalizedScore = Number.isFinite(score) && score >= 0
+                  ? Math.min(score, normalizedMax)
+                  : 0;
+                scores[assessment.key] = [normalizedScore, normalizedMax];
+              }
+              return {
+                id: typeof item.id === "string" ? item.id : makeSubject(item.name, scores).id,
+                name: item.name.trim() || "Untitled subject",
+                scores
+              };
+            });
+        } catch (error) {
+          console.error("Could not load gradebook data:", error);
+          showToast("Your saved gradebook could not be read. The sample data is shown.");
+          return starterSubjects.map(item => makeSubject(item.name, item.scores));
+        }
+      }
+
+      function saveSubjects() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+        } catch (error) {
+          console.error("Could not save gradebook data:", error);
+          showToast("Could not save changes in this browser.");
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+
+      function totalsFor(subject) {
+        return ASSESSMENTS.reduce((totals, assessment) => {
+          const [score, max] = subject.scores[assessment.key];
+          totals.earned += score;
+          totals.possible += max;
+          return totals;
+        }, { earned: 0, possible: 0 });
+      }
+
+      function render() {
+        const query = searchInput.value.trim().toLocaleLowerCase();
+        const visibleSubjects = subjects.filter(subject => subject.name.toLocaleLowerCase().includes(query));
+
+        rows.innerHTML = visibleSubjects.map((subject, index) => {
+          const totals = totalsFor(subject);
+          const percentage = totals.possible ? (totals.earned / totals.possible) * 100 : 0;
+          const scoreCells = ASSESSMENTS.map(assessment => {
+            const [score, max] = subject.scores[assessment.key];
+            return `<td>
+              <div class="score-pair">
+                <input class="score-input" type="number" min="0" max="${max}" step="0.5" value="${score}" aria-label="${escapeHtml(subject.name)} ${assessment.label} score" data-subject="${escapeHtml(subject.id)}" data-assessment="${assessment.key}" data-field="score">
+                <span class="score-divider">/</span>
+                <input class="max-input" type="number" min="0" step="0.5" value="${max}" aria-label="${escapeHtml(subject.name)} ${assessment.label} maximum" data-subject="${escapeHtml(subject.id)}" data-assessment="${assessment.key}" data-field="max">
+              </div>
+            </td>`;
+          }).join("");
+
+          return `<tr>
+            <td>
+              <div class="subject-cell">
+                <span class="subject-icon color-${index % 4}" aria-hidden="true">${escapeHtml(subject.name.trim().slice(0, 1).toUpperCase())}</span>
+                <div><div class="subject-name">${escapeHtml(subject.name)}</div><div class="subject-note">Assessment scores</div></div>
+              </div>
+            </td>
+            ${scoreCells}
+            <td class="score-total">${totals.earned} <span>/ ${totals.possible}</span></td>
+            <td><button class="menu-button" type="button" data-delete="${escapeHtml(subject.id)}" aria-label="Remove ${escapeHtml(subject.name)}" title="Remove subject">×</button></td>
+          </tr>`;
+        }).join("");
+
+        if (visibleSubjects.length === 0) {
+          rows.innerHTML = `<tr><td class="empty-state" colspan="9"><strong>${subjects.length ? "No subjects found" : "Your gradebook is ready"}</strong>${subjects.length ? "Try another search, or add a new subject." : "Add a subject to start tracking your scores."}</td></tr>`;
+        }
+
+        const allTotals = subjects.reduce((combined, subject) => {
+          const totals = totalsFor(subject);
+          combined.earned += totals.earned;
+          combined.possible += totals.possible;
+          return combined;
+        }, { earned: 0, possible: 0 });
+        const overallPercentage = allTotals.possible ? (allTotals.earned / allTotals.possible) * 100 : null;
+
+        document.getElementById("subject-count").textContent = subjects.length;
+        document.getElementById("overall-average").textContent = overallPercentage === null ? "—" : `${overallPercentage.toFixed(1)}%`;
+        document.getElementById("overall-points").innerHTML = `${allTotals.earned} <span style="color:#909a95;font-size:15px;font-weight:450">/ ${allTotals.possible}</span>`;
+        document.getElementById("combined-total").textContent = `${allTotals.earned} / ${allTotals.possible}`;
+        document.getElementById("table-count").textContent = `${visibleSubjects.length} ${visibleSubjects.length === 1 ? "subject" : "subjects"}`;
+        renderSubjectsPage(allTotals, overallPercentage);
+        renderProgressPage(allTotals, overallPercentage);
+      }
+
+      function renderSubjectsPage(allTotals, overallPercentage) {
+        document.getElementById("subjects-page-count").textContent = subjects.length;
+        document.getElementById("subjects-page-average").textContent =
+          overallPercentage === null ? "—" : `${overallPercentage.toFixed(1)}%`;
+
+        if (subjects.length === 0) {
+          subjectLibrary.innerHTML = `<div class="progress-empty">No subjects yet. Add one to start tracking your scores.</div>`;
+          return;
+        }
+
+        subjectLibrary.innerHTML = subjects.map((subject, index) => {
+          const totals = totalsFor(subject);
+          const percentage = totals.possible ? (totals.earned / totals.possible) * 100 : null;
+          const progressWidth = percentage === null ? 0 : Math.min(100, Math.max(0, percentage));
+
+          return `<article class="subject-card">
+            <div class="subject-card-heading">
+              <span class="subject-icon color-${index % 4}" aria-hidden="true">${escapeHtml(subject.name.trim().slice(0, 1).toUpperCase())}</span>
+              <div>
+                <div class="subject-name">${escapeHtml(subject.name)}</div>
+                <div class="subject-note">${ASSESSMENTS.length} assessment categories</div>
+              </div>
+            </div>
+            <div class="subject-card-total">${totals.earned} <span>/ ${totals.possible} points${percentage === null ? " · Not graded" : ` · ${percentage.toFixed(1)}%`}</span></div>
+            <div class="progress-track" role="progressbar" aria-label="${escapeHtml(subject.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage === null ? 0 : percentage}">
+              <div class="progress-fill" style="width:${progressWidth}%"></div>
+            </div>
+            <div class="subject-card-actions">
+              <button class="text-button" type="button" data-view-subject="${escapeHtml(subject.id)}">View scores</button>
+              <button class="text-button danger" type="button" data-remove-subject="${escapeHtml(subject.id)}">Remove</button>
+            </div>
+          </article>`;
+        }).join("");
+      }
+
+      function renderProgressPage(allTotals, overallPercentage) {
+        document.getElementById("progress-average").textContent =
+          overallPercentage === null ? "—" : `${overallPercentage.toFixed(1)}%`;
+        document.getElementById("progress-points").innerHTML =
+          `${allTotals.earned} <span> / ${allTotals.possible}</span>`;
+
+        const rankedSubjects = subjects
+          .map(subject => {
+            const totals = totalsFor(subject);
+            return {
+              subject,
+              totals,
+              percentage: totals.possible ? (totals.earned / totals.possible) * 100 : null
+            };
+          })
+          .filter(item => item.percentage !== null)
+          .sort((first, second) => second.percentage - first.percentage);
+
+        const strongest = rankedSubjects[0];
+        document.getElementById("progress-best-subject").textContent =
+          strongest ? strongest.subject.name : "—";
+        document.getElementById("progress-best-caption").textContent =
+          strongest ? `${strongest.percentage.toFixed(1)}% of available points` : "Add scores to see your progress";
+
+        const subjectProgressList = document.getElementById("subject-progress-list");
+        subjectProgressList.innerHTML = rankedSubjects.length
+          ? rankedSubjects.map(item => {
+              const percentage = Math.min(100, Math.max(0, item.percentage));
+              return `<div class="progress-list-item">
+                <div class="progress-item-heading">
+                  <span class="progress-item-name">${escapeHtml(item.subject.name)}</span>
+                  <span class="progress-item-value">${item.totals.earned} / ${item.totals.possible} · ${item.percentage.toFixed(1)}%</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-label="${escapeHtml(item.subject.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.percentage}">
+                  <div class="progress-fill" style="width:${percentage}%"></div>
+                </div>
+              </div>`;
+            }).join("")
+          : `<div class="progress-empty">No graded subjects yet.</div>`;
+
+        const assessmentProgressList = document.getElementById("assessment-progress-list");
+        assessmentProgressList.innerHTML = ASSESSMENTS.map(assessment => {
+          const totals = subjects.reduce((combined, subject) => {
+            const [score, max] = subject.scores[assessment.key];
+            combined.earned += score;
+            combined.possible += max;
+            return combined;
+          }, { earned: 0, possible: 0 });
+          const percentage = totals.possible ? (totals.earned / totals.possible) * 100 : null;
+          const progressWidth = percentage === null ? 0 : Math.min(100, Math.max(0, percentage));
+          const value = percentage === null
+            ? "Not counted"
+            : `${totals.earned} / ${totals.possible} · ${percentage.toFixed(1)}%`;
+
+          return `<div class="progress-list-item">
+            <div class="progress-item-heading">
+              <span class="progress-item-name">${assessment.label}</span>
+              <span class="progress-item-value">${value}</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="${assessment.label} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage === null ? 0 : percentage}">
+              <div class="progress-fill" style="width:${progressWidth}%"></div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+
+      function navigateTo(page) {
+        if (!Object.prototype.hasOwnProperty.call(PAGE_LABELS, page)) return;
+        activePage = page;
+        pageViews.forEach(view => {
+          view.hidden = view.dataset.pageView !== page;
+        });
+        navButtons.forEach(button => {
+          const isActive = button.dataset.page === page;
+          button.classList.toggle("active", isActive);
+          if (isActive) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        });
+        currentPageLabel.textContent = PAGE_LABELS[page];
+        document.title = `${PAGE_LABELS[page]} — Grade System`;
+        savePreference(ACTIVE_PAGE_KEY, page);
+      }
+
+      function removeSubject(subjectId) {
+        const subject = subjects.find(item => item.id === subjectId);
+        if (!subject) return;
+        subjects = subjects.filter(item => item.id !== subjectId);
+        saveSubjects();
+        render();
+        showToast(`${subject.name} removed.`);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("visible"), 2600);
+      }
+
+      function openSubjectDialog() {
+        subjectForm.reset();
+        dialog.showModal();
+        subjectNameInput.focus();
+      }
+
+      document.getElementById("today-label").textContent = new Intl.DateTimeFormat(undefined, {
+        weekday: "short", month: "short", day: "numeric"
+      }).format(new Date());
+
+      const sidebarToggle = document.getElementById("sidebar-toggle");
+      sidebarToggle.addEventListener("click", () => {
+        const isExpanded = document.body.classList.toggle("sidebar-collapsed") === false;
+        sidebarToggle.setAttribute("aria-expanded", String(isExpanded));
+        sidebarToggle.setAttribute("aria-label", isExpanded ? "Collapse sidebar" : "Expand sidebar");
+        sidebarToggle.title = isExpanded ? "Collapse sidebar" : "Expand sidebar";
+      });
+
+      navButtons.forEach(button => {
+        button.addEventListener("click", () => navigateTo(button.dataset.page));
+      });
+
+      document.getElementById("add-subject-button").addEventListener("click", openSubjectDialog);
+      document.getElementById("add-subject-from-subjects").addEventListener("click", openSubjectDialog);
+      document.getElementById("close-dialog-button").addEventListener("click", () => dialog.close());
+      document.getElementById("cancel-dialog-button").addEventListener("click", () => dialog.close());
+      document.getElementById("edit-scores-button").addEventListener("click", () => {
+        const firstScore = rows.querySelector(".score-input");
+        if (firstScore) {
+          firstScore.focus();
+          showToast("Edit a score or maximum directly in the table.");
+        } else {
+          showToast("Add a subject before entering scores.");
+        }
+      });
+
+      subjectForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = subjectNameInput.value.trim();
+        if (!name) {
+          subjectNameInput.focus();
+          return;
+        }
+        if (subjects.some(subject => subject.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+          subjectNameInput.setCustomValidity("This subject is already in your gradebook.");
+          subjectNameInput.reportValidity();
+          subjectNameInput.addEventListener("input", () => subjectNameInput.setCustomValidity(""), { once: true });
+          return;
+        }
+
+        const scores = Object.fromEntries(ASSESSMENTS.map(assessment => [assessment.key, [0, assessment.defaultMax]]));
+        subjects.push(makeSubject(name, scores));
+        saveSubjects();
+        render();
+        dialog.close();
+        showToast(`${name} added to your gradebook.`);
+      });
+
+      searchInput.addEventListener("input", render);
+
+      subjectLibrary.addEventListener("click", event => {
+        const viewButton = event.target.closest("[data-view-subject]");
+        if (viewButton) {
+          const subject = subjects.find(item => item.id === viewButton.dataset.viewSubject);
+          if (!subject) return;
+          searchInput.value = subject.name;
+          render();
+          navigateTo("gradebook");
+          searchInput.focus();
+          return;
+        }
+
+        const removeButton = event.target.closest("[data-remove-subject]");
+        if (removeButton) removeSubject(removeButton.dataset.removeSubject);
+      });
+
+      rows.addEventListener("change", event => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || !input.dataset.subject) return;
+
+        const subject = subjects.find(item => item.id === input.dataset.subject);
+        const assessment = ASSESSMENTS.find(item => item.key === input.dataset.assessment);
+        if (!subject || !assessment) return;
+
+        const nextValue = Number(input.value);
+        const [currentScore, currentMax] = subject.scores[assessment.key];
+        const isScore = input.dataset.field === "score";
+        const otherValue = isScore ? currentMax : currentScore;
+        const valid = input.value.trim() !== "" && Number.isFinite(nextValue) &&
+          nextValue >= 0 &&
+          (isScore ? nextValue <= otherValue : nextValue === 0 || nextValue >= otherValue);
+
+        if (!valid) {
+          render();
+          showToast(isScore
+            ? `Enter a score from 0 to ${currentMax}.`
+            : `The maximum must be at least the earned score (${currentScore}).`);
+          return;
+        }
+
+        if (isScore) {
+          subject.scores[assessment.key][0] = nextValue;
+        } else {
+          subject.scores[assessment.key][1] = nextValue;
+          if (nextValue === 0) subject.scores[assessment.key][0] = 0;
+        }
+        saveSubjects();
+        render();
+        if (!isScore && nextValue === 0 && currentScore > 0) {
+          showToast("Maximum set to 0; earned score reset to 0.");
+        }
+      });
+
+      rows.addEventListener("click", event => {
+        const button = event.target.closest("[data-delete]");
+        if (!button) return;
+        removeSubject(button.dataset.delete);
+      });
+
+      termSelect.addEventListener("change", event => {
+        savePreference(TERM_KEY, event.target.value);
+        showToast(`${event.target.value} selected.`);
+      });
+
+      navigateTo(activePage);
+      render();
+    </script>
+  </body>
+</html>
